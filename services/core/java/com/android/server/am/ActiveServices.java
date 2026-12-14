@@ -938,8 +938,18 @@ public final class ActiveServices {
     }
 
 // QTI_BEGIN: 2019-06-24: Core: Inform Servicetracker HAL about Service Lifecycle events
+    // ServiceTracker is optional. Avoid a VINTF/Binder lookup on every service event
+    // when the legacy HAL is absent, while allowing late registration or recovery.
+    private static final long HIDL_SERVICETRACKER_RETRY_MS = 10_000;
+    private long mNextHidlServicetrackerLookup;
+
     private boolean getServicetrackerInstance() {
-        if (mServicetracker == null ) {
+        if (mServicetracker == null) {
+            final long now = SystemClock.elapsedRealtime();
+            if (now < mNextHidlServicetrackerLookup) {
+                return false;
+            }
+            mNextHidlServicetrackerLookup = now + HIDL_SERVICETRACKER_RETRY_MS;
             try {
                 mServicetracker = IServicetracker.getService(false);
             } catch (java.util.NoSuchElementException e) {
@@ -952,6 +962,7 @@ public final class ActiveServices {
                 if (DEBUG_SERVICE) Slog.w(TAG, "servicetracker HIDL not available");
                 return false;
             }
+            mNextHidlServicetrackerLookup = 0;
         }
         return true;
     }
