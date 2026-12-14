@@ -108,6 +108,10 @@ public class BoostFramework {
 /** @hide */
 // QTI_END: 2018-02-20: Performance: BoostFramework: To Enhance performance.
     private static boolean sIsLoaded = false;
+    // Class.forName uses the framework class loader; absent boot classes cannot
+    // appear later in this process. Do not retry those permanent failures.
+    private static boolean sPerfClassMissing = false;
+    private static boolean sUxPerfClassMissing = false;
     private static Class<?> sPerfClass = null;
     private static Method sAcquireFunc = null;
     private static Method sPerfHintFunc = null;
@@ -357,120 +361,132 @@ public class BoostFramework {
 // QTI_END: 2018-02-20: Performance: BoostFramework: To Enhance performance.
             if (sIsLoaded == false) {
 // QTI_BEGIN: 2018-02-20: Performance: BoostFramework: To Enhance performance.
-                try {
+                if (!sPerfClassMissing) {
+                    try {
 // QTI_END: 2018-02-20: Performance: BoostFramework: To Enhance performance.
-                    sPerfClass = Class.forName(PERFORMANCE_CLASS);
+                        sPerfClass = Class.forName(PERFORMANCE_CLASS);
 // QTI_BEGIN: 2018-02-20: Performance: BoostFramework: To Enhance performance.
 
-                    Class[] argClasses = new Class[] {int.class, int[].class};
+                        Class[] argClasses = new Class[] {int.class, int[].class};
 // QTI_END: 2018-02-20: Performance: BoostFramework: To Enhance performance.
-                    sAcquireFunc = sPerfClass.getMethod("perfLockAcquire", argClasses);
+                        sAcquireFunc = sPerfClass.getMethod("perfLockAcquire", argClasses);
 // QTI_BEGIN: 2018-02-20: Performance: BoostFramework: To Enhance performance.
 
-                    argClasses = new Class[] {int.class, String.class, int.class, int.class};
+                        argClasses = new Class[] {int.class, String.class, int.class, int.class};
 // QTI_END: 2018-02-20: Performance: BoostFramework: To Enhance performance.
-                    sPerfHintFunc = sPerfClass.getMethod("perfHint", argClasses);
+                        sPerfHintFunc = sPerfClass.getMethod("perfHint", argClasses);
 // QTI_BEGIN: 2018-02-20: Performance: BoostFramework: To Enhance performance.
 
-                    argClasses = new Class[] {};
+                        argClasses = new Class[] {};
 // QTI_END: 2018-02-20: Performance: BoostFramework: To Enhance performance.
-                    sReleaseFunc = sPerfClass.getMethod("perfLockRelease", argClasses);
+                        sReleaseFunc = sPerfClass.getMethod("perfLockRelease", argClasses);
 
 // QTI_BEGIN: 2024-10-24: Performance: Added perf hint release support am: 9f4fce0d31
-                    argClasses = new Class[] {};
-                    sPerfHintRelFunc = sPerfClass.getMethod("perfHintRelease", argClasses);
+                        argClasses = new Class[] {};
+                        sPerfHintRelFunc = sPerfClass.getMethod("perfHintRelease", argClasses);
 
 // QTI_END: 2024-10-24: Performance: Added perf hint release support am: 9f4fce0d31
 // QTI_BEGIN: 2018-02-20: Performance: BoostFramework: To Enhance performance.
-                    argClasses = new Class[] {int.class};
+                        argClasses = new Class[] {int.class};
 // QTI_END: 2018-02-20: Performance: BoostFramework: To Enhance performance.
-                    sReleaseHandlerFunc = sPerfClass.getDeclaredMethod("perfLockReleaseHandler", argClasses);
+                        sReleaseHandlerFunc = sPerfClass.getDeclaredMethod("perfLockReleaseHandler", argClasses);
 
-                    argClasses = new Class[] {int.class, String.class};
-                    sFeedbackFunc = sPerfClass.getMethod("perfGetFeedback", argClasses);
+                        argClasses = new Class[] {int.class, String.class};
+                        sFeedbackFunc = sPerfClass.getMethod("perfGetFeedback", argClasses);
 
-                    argClasses = new Class[] {int.class, String.class, int.class, int[].class};
-                    sFeedbackFuncExtn = sPerfClass.getMethod("perfGetFeedbackExtn", argClasses);
+                        argClasses = new Class[] {int.class, String.class, int.class, int[].class};
+                        sFeedbackFuncExtn = sPerfClass.getMethod("perfGetFeedbackExtn", argClasses);
 
 // QTI_BEGIN: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
-                    argClasses = new Class[] {int.class, String.class, String.class};
-                    sIOPStart =   sPerfClass.getDeclaredMethod("perfIOPrefetchStart", argClasses);
+                        argClasses = new Class[] {int.class, String.class, String.class};
+                        sIOPStart =   sPerfClass.getDeclaredMethod("perfIOPrefetchStart", argClasses);
 
-                    argClasses = new Class[] {};
-                    sIOPStop =  sPerfClass.getDeclaredMethod("perfIOPrefetchStop", argClasses);
-
-// QTI_END: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
-                    argClasses = new Class[] {String.class, String.class};
-                    sPerfGetPropFunc = sPerfClass.getMethod("perfGetProp", argClasses);
-
-                    argClasses = new Class[] {int.class, int.class, int.class, int.class, int[].class};
-                    sAcqAndReleaseFunc = sPerfClass.getMethod("perfLockAcqAndRelease", argClasses);
-
-                    argClasses = new Class[] {int.class, String.class, int.class, int[].class};
-                    sPerfEventFunc = sPerfClass.getMethod("perfEvent", argClasses);
-
-                    argClasses = new Class[] {int.class};
-                    sPerfSyncRequest = sPerfClass.getMethod("perfSyncRequest", argClasses);
-
-                    argClasses = new Class[] {int.class, int.class, String.class, int.class,
-                                              int.class, int.class, int[].class};
-                    sperfHintAcqRelFunc = sPerfClass.getMethod("perfHintAcqRel", argClasses);
-
-                    argClasses = new Class[] {int.class, int.class, String.class, int.class,
-                                              int.class, int.class, int[].class};
-                    sperfHintRenewFunc = sPerfClass.getMethod("perfHintRenew", argClasses);
-
-                    try {
                         argClasses = new Class[] {};
-                        sPerfGetPerfHalVerFunc = sPerfClass.getMethod("perfGetHalVer", argClasses);
+                        sIOPStop =  sPerfClass.getDeclaredMethod("perfIOPrefetchStop", argClasses);
 
-                    } catch (Exception e) {
-                        Log.i(TAG, "BoostFramework() : Exception_1 = perfGetHalVer not supported");
-                        sPerfGetPerfHalVerFunc = null;
-                    }
-
-// QTI_BEGIN: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
-                    try {
 // QTI_END: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
-// QTI_BEGIN: 2019-05-30: Core: Perf: Change for AGPE
-                        argClasses = new Class[] {int.class, int.class, String.class, int.class, String.class};
-// QTI_END: 2019-05-30: Core: Perf: Change for AGPE
-// QTI_BEGIN: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
-                        sUXEngineEvents =  sPerfClass.getDeclaredMethod("perfUXEngine_events",
-                                                                          argClasses);
+                        argClasses = new Class[] {String.class, String.class};
+                        sPerfGetPropFunc = sPerfClass.getMethod("perfGetProp", argClasses);
+
+                        argClasses = new Class[] {int.class, int.class, int.class, int.class, int[].class};
+                        sAcqAndReleaseFunc = sPerfClass.getMethod("perfLockAcqAndRelease", argClasses);
+
+                        argClasses = new Class[] {int.class, String.class, int.class, int[].class};
+                        sPerfEventFunc = sPerfClass.getMethod("perfEvent", argClasses);
 
                         argClasses = new Class[] {int.class};
-                        sUXEngineTrigger =  sPerfClass.getDeclaredMethod("perfUXEngine_trigger",
-                                                                           argClasses);
-                    } catch (Exception e) {
-                        Log.i(TAG, "BoostFramework() : Exception_4 = PreferredApps not supported");
-                    }
+                        sPerfSyncRequest = sPerfClass.getMethod("perfSyncRequest", argClasses);
+
+                        argClasses = new Class[] {int.class, int.class, String.class, int.class,
+                                                  int.class, int.class, int[].class};
+                        sperfHintAcqRelFunc = sPerfClass.getMethod("perfHintAcqRel", argClasses);
+
+                        argClasses = new Class[] {int.class, int.class, String.class, int.class,
+                                                  int.class, int.class, int[].class};
+                        sperfHintRenewFunc = sPerfClass.getMethod("perfHintRenew", argClasses);
+
+                        try {
+                            argClasses = new Class[] {};
+                            sPerfGetPerfHalVerFunc = sPerfClass.getMethod("perfGetHalVer", argClasses);
+
+                        } catch (Exception e) {
+                            Log.i(TAG, "BoostFramework() : Exception_1 = perfGetHalVer not supported");
+                            sPerfGetPerfHalVerFunc = null;
+                        }
+
+// QTI_BEGIN: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
+                        try {
+// QTI_END: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
+// QTI_BEGIN: 2019-05-30: Core: Perf: Change for AGPE
+                            argClasses = new Class[] {int.class, int.class, String.class, int.class, String.class};
+// QTI_END: 2019-05-30: Core: Perf: Change for AGPE
+// QTI_BEGIN: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
+                            sUXEngineEvents =  sPerfClass.getDeclaredMethod("perfUXEngine_events",
+                                                                              argClasses);
+
+                            argClasses = new Class[] {int.class};
+                            sUXEngineTrigger =  sPerfClass.getDeclaredMethod("perfUXEngine_trigger",
+                                                                               argClasses);
+                        } catch (Exception e) {
+                            Log.i(TAG, "BoostFramework() : Exception_4 = PreferredApps not supported");
+                        }
 
 // QTI_END: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
-                    sIsLoaded = true;
+                        sIsLoaded = true;
 // QTI_BEGIN: 2018-02-20: Performance: BoostFramework: To Enhance performance.
-                }
-                catch(Exception e) {
-                    Log.e(TAG,"BoostFramework() : Exception_1 = " + e);
+                    }
+                    catch (ClassNotFoundException e) {
+                        sPerfClassMissing = true;
+                        Log.e(TAG, "Qualcomm Performance backend unavailable: " + e);
+                    }
+                    catch(Exception e) {
+                        Log.e(TAG,"BoostFramework() : Exception_1 = " + e);
+                    }
                 }
 // QTI_END: 2018-02-20: Performance: BoostFramework: To Enhance performance.
 // QTI_BEGIN: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
                 // Load UXE Class now Adding new try/catch block to avoid
                 // any interference with Qperformance
-                try {
-                    sUxPerfClass = Class.forName(UXPERFORMANCE_CLASS);
+                if (!sUxIsLoaded && !sUxPerfClassMissing) {
+                    try {
+                        sUxPerfClass = Class.forName(UXPERFORMANCE_CLASS);
 
-                    Class[] argUxClasses = new Class[] {int.class, String.class, String.class};
+                        Class[] argUxClasses = new Class[] {int.class, String.class, String.class};
 // QTI_END: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
 // QTI_BEGIN: 2019-05-30: Core: Perf: Change for AGPE
-                    sUxIOPStart = sUxPerfClass.getDeclaredMethod("perfIOPrefetchStart", argUxClasses);
+                        sUxIOPStart = sUxPerfClass.getDeclaredMethod("perfIOPrefetchStart", argUxClasses);
 // QTI_END: 2019-05-30: Core: Perf: Change for AGPE
 // QTI_BEGIN: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
 
-                    sUxIsLoaded = true;
-                }
-                catch(Exception e) {
-                    Log.e(TAG,"BoostFramework() Ux Perf: Exception = " + e);
+                        sUxIsLoaded = true;
+                    }
+                    catch (ClassNotFoundException e) {
+                        sUxPerfClassMissing = true;
+                        Log.e(TAG, "Qualcomm UX Performance backend unavailable: " + e);
+                    }
+                    catch(Exception e) {
+                        Log.e(TAG,"BoostFramework() Ux Perf: Exception = " + e);
+                    }
                 }
 // QTI_END: 2018-10-31: Core: IOP/UXE: This change is related to IOP and UXE Feature.
 // QTI_BEGIN: 2018-02-20: Performance: BoostFramework: To Enhance performance.
