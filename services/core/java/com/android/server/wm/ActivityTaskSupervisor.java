@@ -539,9 +539,19 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
     }
 
 // QTI_BEGIN: 2020-06-27: Core: Passing every activity state change to Servicetracker HAL.
+    // ServiceTracker is optional; avoid repeated failed HIDL lookups during
+    // activity transitions while allowing late registration or recovery.
+    private static final long HIDL_SERVICETRACKER_RETRY_MS = 10_000;
+    private long mNextHidlServicetrackerLookup;
+
     public IServicetracker getServicetrackerInstance() {
         if (ServiceManager.isDeclared(AIDL_SERVICE)) return null;
         if (mServicetracker == null) {
+            final long now = SystemClock.elapsedRealtime();
+            if (now < mNextHidlServicetrackerLookup) {
+                return null;
+            }
+            mNextHidlServicetrackerLookup = now + HIDL_SERVICETRACKER_RETRY_MS;
             try {
                 mServicetracker = IServicetracker.getService(false);
             } catch (java.util.NoSuchElementException e) {
@@ -554,6 +564,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
                 if (DEBUG_SERVICETRACKER) Slog.w(TAG, "servicetracker HIDL not available");
                 return null;
             }
+            mNextHidlServicetrackerLookup = 0;
         }
         return mServicetracker;
     }
